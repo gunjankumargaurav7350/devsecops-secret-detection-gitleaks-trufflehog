@@ -1,0 +1,29 @@
+title = "Enterprise Azure & Terraform Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "azure-storage-connection-string"
+description = "Azure Storage Account Connection String"
+regex = '''DefaultEndpointsProtocol=https;AccountName=[a-z0-9]{3,24};AccountKey=[A-Za-z0-9+/=]{20,}'''
+tags = ["azure", "storage", "secret"]
+
+[[rules]]
+id = "azure-sas-signature"
+description = "Azure Shared Access Signature (SAS) Token"
+regex = '''[?&]sig=[A-Za-z0-9%+/=]{24,}'''
+tags = ["azure", "sas"]
+
+[[rules]]
+id = "terraform-hardcoded-client-secret"
+description = "Hardcoded Azure Service Principal Client Secret in Terraform"
+regex = '''(?i)(arm_client_secret|client_secret)\s*=\s*"[A-Za-z0-9_~.-]{16,}"'''
+tags = ["terraform", "azure", "spn"]
+
+[allowlist]
+description = "Allow documentation examples and regex pattern definitions"
+paths = [
+  '''^\.gitleaks\.toml$''',
+  '''^README\.md$'''
+]
