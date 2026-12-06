@@ -44,16 +44,59 @@ flowchart LR
     GATE -- "No" --> ROT["Block PR & Revoke Secret"]
 ```
 
-## Local Setup & Validation
+## Step-by-Step Execution Guide
 
-```powershell
-# Validate custom rules and pre-commit config
-node scripts/validate-config.js
-./scripts/Scan-Secrets.ps1 -DryRun
+### Prerequisites
+- **Node.js** `20+`
+- **Terraform** `>= 1.6.0`
+- **Gitleaks**, **TruffleHog**, and **pre-commit** (for full local git history scans)
+- **PowerShell** `7+` / `5.1` or **Bash** `4+`
 
-# Install pre-commit hooks locally
-pre-commit install
-```
+### Execution Steps
+
+1. **Clone the repository with full commit history**
+   ```bash
+   git clone https://github.com/gunjankumargaurav7350/devsecops-secret-detection-gitleaks-trufflehog.git
+   cd devsecops-secret-detection-gitleaks-trufflehog
+   ```
+
+2. **Validate Gitleaks custom Azure rules and pre-commit hooks**
+   ```bash
+   node --check scripts/validate-config.js
+   node scripts/validate-config.js
+   ```
+
+3. **Format and validate the Parent + Child Terraform security stack**
+   ```bash
+   terraform -chdir=terraform fmt -check -recursive
+   terraform -chdir=terraform init -backend=false
+   terraform -chdir=terraform validate
+   ```
+
+4. **Run the secret scanning wrapper in Dry-Run mode**
+   ```powershell
+   ./scripts/Scan-Secrets.ps1 -TargetPath "." -ReportDir "./reports" -DryRun
+   ```
+   *(Bash syntax check: `bash -n scripts/scan-secrets.sh`)*
+
+5. **Run Live Gitleaks + TruffleHog scans across Git history**
+   ```powershell
+   ./scripts/Scan-Secrets.ps1 -TargetPath "." -ReportDir "./reports"
+   ```
+   Or invoke directly:
+   ```bash
+   gitleaks detect --source . --config .gitleaks.toml --verbose
+   trufflehog git file://. --only-verified
+   ```
+
+6. **Install pre-commit hooks to block secrets before commits leave your workstation**
+   ```bash
+   pre-commit install
+   pre-commit run --all-files
+   ```
+
+7. **CI/CD Enforcement**
+   - [.github/workflows/secret-scan.yml](./.github/workflows/secret-scan.yml) runs config self-tests, Terraform validation, Gitleaks, and TruffleHog on every push/PR; [azure-pipelines.yml](./azure-pipelines.yml) runs the Azure DevOps equivalent.
 
 ### Module Layout
 
