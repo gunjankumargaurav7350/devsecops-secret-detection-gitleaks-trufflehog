@@ -1,11 +1,18 @@
-# High-Level Design — Secret Detection (Gitleaks & TruffleHog)
+# High-Level Design — DevSecOps Secret Detection (Gitleaks & TruffleHog)
 
-## Why Run Both Scanners?
-Gitleaks catches organization-specific patterns immediately (such as Azure Storage connection strings, SAS `sig=` tokens, and hardcoded `arm_client_secret` variables in `.tfvars`), even if a secret has already expired or isn't recognized by generic detectors. TruffleHog complements it by verifying whether discovered credentials are live against provider APIs (`--only-verified`), dramatically cutting false-positive triage fatigue.
+## Overview
+Shift-left credential scanning across source code and a clean Parent-Child Terraform Key Vault architecture (`for_each`) with zero hardcoded secrets.
 
-## Architecture Diagram
-![Architecture & Pipeline Flow](./architecture-pipeline-flow.svg)
+## Parent & Child Module Architecture
+The root `terraform/` directory acts strictly as the **Parent (Composition) Layer**, iterating over typed `map(object(...))` input variables using `for_each` to invoke focused **Child Modules** under `terraform/modules/`.
 
-## Trust & Allowlist Boundaries
-- CI checkouts intentionally set `fetch-depth: 0` so commits squashed or buried earlier in a feature branch are still scanned.
-- The `.gitleaks.toml` `[allowlist]` only exempts `.gitleaks.toml` itself (which contains regex definitions) and `README.md`. Source code, Terraform files, and workflows have zero exemptions.
+```mermaid
+flowchart LR
+    DEV["Commit / PR"] --> GL["Gitleaks (.gitleaks.toml)"]
+    DEV --> TH["TruffleHog (--only-verified)"]
+    DEV --> P["Parent (terraform/) -> modules/key_vault (for_each)"]
+```
+
+## Why Parent/Child Modules with `for_each` + `map`?
+1. **No Index-Shift Destruction:** Unlike `count`, removing a middle key from a `map(object(...))` only destroys that specific resource key without cascading replacements across sibling resources.
+2. **Clear Ownership Boundaries:** Child modules own single-domain Azure resources and validation constraints, while the Parent layer wires cross-module dependencies (e.g., passing `module.resource_groups[each.value.rg_key].name` or `module.networks[each.value.vnet_key].subnet_ids`).

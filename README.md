@@ -14,10 +14,18 @@ Two-layer credential scanning setup for Azure & Terraform repositories, pairing 
 │   ├── HLD.md
 │   ├── LLD.md
 │   └── architecture-pipeline-flow.svg
-└── scripts/
-    ├── Scan-Secrets.ps1
-    ├── scan-secrets.sh
-    └── validate-config.js
+├── scripts/
+│   ├── Scan-Secrets.ps1
+│   ├── scan-secrets.sh
+│   └── validate-config.js
+└── terraform/
+    ├── modules/              # Child modules (called via for_each + map)
+    │   ├── key_vault/
+    │   └── resource_group/
+    ├── main.tf
+    ├── outputs.tf
+    ├── variables.tf
+    └── versions.tf
 ```
 
 ## Architecture & Pipeline Flow
@@ -46,6 +54,10 @@ node scripts/validate-config.js
 # Install pre-commit hooks locally
 pre-commit install
 ```
+
+### Module Layout
+
+`terraform/` acts as the **Parent module**, wiring `map(object(...))` inputs via `for_each` to child modules under `terraform/modules/` (`key_vault`, `resource_group`).
 
 ## Design Docs
 - [High-Level Design (HLD)](./docs/HLD.md)

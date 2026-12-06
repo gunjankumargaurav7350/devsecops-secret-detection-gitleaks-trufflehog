@@ -11,5 +11,8 @@ steps:
       versionSpec: '20.x'
   - script: |
       node scripts/validate-config.js
+      terraform -chdir=terraform fmt -check -recursive
+      terraform -chdir=terraform init -backend=false
+      terraform -chdir=terraform validate
       bash -n scripts/scan-secrets.sh
-    displayName: Validate Gitleaks & TruffleHog Configuration
+    displayName: Validate Rules, Terraform & Scripts
